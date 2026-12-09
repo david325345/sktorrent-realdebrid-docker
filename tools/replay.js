@@ -31,7 +31,10 @@ function makeJudge(rec){
         if(csfdState(n)==="other") return `jiné ČSFD (${csfdOf.get(n)})`;
         const pv=partVeto(n,cat); return `jiné ČSFD (${pv.id}, podle „${pv.part}“)`;
     };
-    const base=M.makeStrictTitleMatcher(all.filter(Boolean).map(n=>n.replace(/(^|\s)\d{1,2}(?=\s|$)/g," ").trim()));
+    // od 3.10.5: názvy jen z čísel („24“, „12 12 12“) se u kolekcí vynechají (dřív prázdný seznam pustil všechno)
+    const base=M.makeBaseTitleMatcher?M.makeBaseTitleMatcher(all):M.makeStrictTitleMatcher(all.filter(Boolean).map(n=>n.replace(/(^|\s)\d{1,2}(?=\s|$)/g," ").trim()));
+    // od 3.10.5: rok, který je součástí hlavního názvu filmu („1917“, „Blade Runner 2049“), se nepočítá
+    const yearNames=[ti.en,ti.cz,ti.sk,ti.csfdTitle];
     const [s, e]=isCsfd?idParts.slice(2):idParts.slice(1);
     const f=s?M.episodeFilters(+s,+e):null;
     const year=rec.type==="movie"?String(rec.year||"").slice(0,4):"";
@@ -45,7 +48,7 @@ function makeJudge(rec){
     return (t)=>{
         if(t.cat&&!allowed.test(t.cat)) return { ok:false, r:`kategorie mimo (${t.cat})` };
         if(!f){
-            if(csfdState(t.n)!=="match"&&!M.filterYear([{ name:t.n }],year).length) return { ok:false, r:"rok nesedí" };
+            if(csfdState(t.n)!=="match"&&!M.filterYear([{ name:t.n }],year,yearNames).length) return { ok:false, r:"rok nesedí" };
             if(M.isMakingOf&&M.isMakingOf(t.n,all)) return { ok:false, r:"dokument o filmu" };
             if(!(strict(t.n,t.cat)||(M.isMoviePack(t.n)&&base(t.n,t.cat)))) return { ok:false, r:nameReason(t.n,t.cat) };
             return { ok:true, r:M.isMoviePack(t.n)?"kolekce":"film" };
