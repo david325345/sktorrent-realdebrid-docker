@@ -8,7 +8,9 @@ const { ALLOWED } = require(path.join(root, "lib/search"));
 /** Verdikt jednoho torrentu pro záznam typu „stream“: { ok, r } */
 function makeJudge(rec){
     const ti=rec.titles||{};
-    const all=[ti.en,ti.cz,ti.sk,...(ti.alt||[]),...(M.dashShortNames?M.dashShortNames([ti.en,ti.cz]):[]),...(ti.csfdTitle?[ti.csfdTitle]:[])];
+    // od 3.10.7: ČSFD název useknutý na „(“ („Další“ × „Další (ne)zdary Cliffa Boothe“) se nepoužije
+    const csfdT=ti.csfdTitle&&!(M.isCutTitle&&M.isCutTitle(ti.csfdTitle,[ti.cz,ti.en,ti.sk,...(ti.alt||[])]))?ti.csfdTitle:null;
+    const all=[ti.en,ti.cz,ti.sk,...(ti.alt||[]),...(M.dashShortNames?M.dashShortNames([ti.en,ti.cz]):[]),...(csfdT?[csfdT]:[])];
     const strictRaw=M.makeStrictTitleMatcher(all,{ colonNeedsYear:rec.type==="movie", filmYear:rec.type==="movie"?String(rec.year||"").slice(0,4):null });
     // Tituly csfd: — ČSFD ID z detailu torrentu (pole csfd v archivu) má přednost před názvem
     const idParts=String(rec.id||"").split(":");
@@ -34,7 +36,7 @@ function makeJudge(rec){
     // od 3.10.5: názvy jen z čísel („24“, „12 12 12“) se u kolekcí vynechají (dřív prázdný seznam pustil všechno)
     const base=M.makeBaseTitleMatcher?M.makeBaseTitleMatcher(all):M.makeStrictTitleMatcher(all.filter(Boolean).map(n=>n.replace(/(^|\s)\d{1,2}(?=\s|$)/g," ").trim()));
     // od 3.10.5: rok, který je součástí hlavního názvu filmu („1917“, „Blade Runner 2049“), se nepočítá
-    const yearNames=[ti.en,ti.cz,ti.sk,ti.csfdTitle];
+    const yearNames=[ti.en,ti.cz,ti.sk,csfdT];
     const [s, e]=isCsfd?idParts.slice(2):idParts.slice(1);
     const f=s?M.episodeFilters(+s,+e):null;
     const year=rec.type==="movie"?String(rec.year||"").slice(0,4):"";
